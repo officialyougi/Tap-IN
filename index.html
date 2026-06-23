@@ -1,443 +1,325 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
+<meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Tap-IN — IoT Water Dashboard</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-  :root {
-    --navy: #0D2B4E;
-    --teal: #0A7E6E;
-    --lteal: #0FB88F;
-    --gold: #D4A017;
-    --red: #E53E3E;
-    --orange: #DD6B20;
-    --white: #FFFFFF;
-    --off: #F0F7F5;
-    --card: #FFFFFF;
-    --border: #E2E8F0;
-    --grey: #4A5568;
-    --lgrey: #94A3B8;
-    --dark-card: #0A1F33;
-    --sidebar-w: 220px;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Segoe UI', Arial, sans-serif; background: #F0F4F8; color: var(--grey); min-height: 100vh; display: flex; }
-
-  /* SIDEBAR */
-  .sidebar { width: var(--sidebar-w); background: var(--navy); color: #fff; display: flex; flex-direction: column; min-height: 100vh; flex-shrink: 0; }
-  .sidebar-brand { padding: 20px 18px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); }
-  .brand-icon { color: var(--lteal); font-size: 22px; margin-right: 8px; }
-  .brand-name { font-size: 20px; font-weight: 800; color: #fff; letter-spacing: 0.5px; }
-  .brand-sub { font-size: 10px; color: var(--lgrey); margin-top: 2px; letter-spacing: 1px; }
-  .nav-section { padding: 16px 12px 4px; font-size: 9px; color: var(--lgrey); letter-spacing: 2px; font-weight: 600; }
-  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 16px; cursor: pointer; border-radius: 8px; margin: 2px 8px; font-size: 13px; color: rgba(255,255,255,0.7); transition: all 0.2s; }
-  .nav-item:hover, .nav-item.active { background: rgba(15,184,143,0.18); color: var(--lteal); }
-  .nav-item .nav-icon { font-size: 15px; width: 18px; text-align: center; }
-  .sidebar-footer { margin-top: auto; padding: 16px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 11px; color: var(--lgrey); }
-  .live-dot { display: inline-block; width: 8px; height: 8px; background: var(--lteal); border-radius: 50%; margin-right: 6px; animation: pulse 1.5s infinite; }
-  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
-
-  /* MAIN */
-  .main { flex: 1; display: flex; flex-direction: column; overflow-x: hidden; }
-  .topbar { background: #fff; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-  .topbar-title { font-size: 18px; font-weight: 700; color: var(--navy); }
-  .topbar-sub { font-size: 12px; color: var(--lgrey); margin-top: 1px; }
-  .topbar-right { display: flex; align-items: center; gap: 14px; }
-  .time-chip { background: var(--off); border: 1px solid var(--border); border-radius: 20px; padding: 5px 14px; font-size: 12px; color: var(--teal); font-weight: 600; }
-  .alert-bell { position: relative; cursor: pointer; font-size: 18px; color: var(--grey); }
-  .alert-badge { position: absolute; top: -4px; right: -4px; background: var(--red); color: #fff; font-size: 9px; border-radius: 50%; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
-  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
-
-  .content { padding: 20px 24px; flex: 1; }
-
-  /* STAT CARDS */
-  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
-  .stat-card { background: var(--card); border-radius: 14px; padding: 18px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
-  .stat-label { font-size: 11px; color: var(--lgrey); font-weight: 600; letter-spacing: 0.5px; margin-bottom: 8px; }
-  .stat-value { font-size: 28px; font-weight: 800; color: var(--navy); line-height: 1; }
-  .stat-unit { font-size: 13px; font-weight: 500; color: var(--lgrey); margin-left: 3px; }
-  .stat-trend { display: flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 11px; }
-  .trend-up { color: var(--lteal); }
-  .trend-down { color: var(--red); }
-  .trend-warn { color: var(--orange); }
-  .stat-icon { float: right; font-size: 28px; opacity: 0.12; margin-top: -4px; }
-  .stat-card.danger { border-color: #FED7D7; background: #FFF5F5; }
-  .stat-card.danger .stat-value { color: var(--red); }
-  .stat-card.warn { border-color: #FEEBC8; background: #FFFAF0; }
-  .stat-card.warn .stat-value { color: var(--orange); }
-  .stat-card.good { border-color: #C6F6D5; background: #F0FFF4; }
-  .stat-card.good .stat-value { color: var(--teal); }
-
-  /* GRID LAYOUT */
-  .dashboard-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-bottom: 16px; }
-  .dashboard-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-
-  /* PANEL */
-  .panel { background: var(--card); border-radius: 14px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.05); overflow: hidden; }
-  .panel-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
-  .panel-title { font-size: 13px; font-weight: 700; color: var(--navy); }
-  .panel-badge { font-size: 10px; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
-  .badge-live { background: #C6F6D5; color: #276749; }
-  .badge-alert { background: #FED7D7; color: #9B2C2C; }
-  .badge-warn { background: #FEEBC8; color: #7B341E; }
-  .panel-body { padding: 16px 18px; }
-
-  /* ZONE MAP */
-  .zone-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .zone-card { border-radius: 10px; padding: 12px; border: 1.5px solid; cursor: pointer; transition: all 0.2s; }
-  .zone-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-  .zone-card.ok { background: #F0FFF4; border-color: #68D391; }
-  .zone-card.warn { background: #FFFAF0; border-color: #F6AD55; }
-  .zone-card.alert { background: #FFF5F5; border-color: #FC8181; }
-  .zone-card.offline { background: #F7FAFC; border-color: #CBD5E0; }
-  .zone-name { font-size: 11px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
-  .zone-metric { font-size: 18px; font-weight: 800; }
-  .zone-card.ok .zone-metric { color: var(--teal); }
-  .zone-card.warn .zone-metric { color: var(--orange); }
-  .zone-card.alert .zone-metric { color: var(--red); }
-  .zone-card.offline .zone-metric { color: var(--lgrey); }
-  .zone-sub { font-size: 10px; color: var(--lgrey); margin-top: 2px; }
-  .zone-status { display: inline-block; font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 20px; margin-top: 6px; }
-  .zone-card.ok .zone-status { background: #C6F6D5; color: #276749; }
-  .zone-card.warn .zone-status { background: #FEEBC8; color: #7B341E; }
-  .zone-card.alert .zone-status { background: #FED7D7; color: #9B2C2C; }
-  .zone-card.offline .zone-status { background: #EDF2F7; color: #718096; }
-
-  /* ALERTS */
-  .alert-list { display: flex; flex-direction: column; gap: 8px; }
-  .alert-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid; }
-  .alert-item.crit { background: #FFF5F5; border-color: #FEB2B2; }
-  .alert-item.warn { background: #FFFAF0; border-color: #FEEBC8; }
-  .alert-item.info { background: #EBF8FF; border-color: #BEE3F8; }
-  .alert-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
-  .alert-item.crit .alert-dot { background: var(--red); animation: pulse 1s infinite; }
-  .alert-item.warn .alert-dot { background: var(--orange); }
-  .alert-item.info .alert-dot { background: #3182CE; }
-  .alert-text { font-size: 12px; color: var(--grey); line-height: 1.4; }
-  .alert-time { font-size: 10px; color: var(--lgrey); margin-top: 2px; }
-
-  /* SENSOR TABLE */
-  .sensor-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  .sensor-table th { text-align: left; padding: 8px 12px; font-size: 10px; font-weight: 700; color: var(--lgrey); letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
-  .sensor-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); color: var(--grey); }
-  .sensor-table tr:last-child td { border-bottom: none; }
-  .sensor-table tr:hover td { background: var(--off); }
-  .sensor-status { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; }
-  .s-ok { background: #C6F6D5; color: #276749; }
-  .s-warn { background: #FEEBC8; color: #7B341E; }
-  .s-alert { background: #FED7D7; color: #9B2C2C; }
-
-  /* RURAL CLUSTERS */
-  .cluster-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .cluster-card { border-radius: 10px; padding: 12px; background: var(--off); border: 1px solid var(--border); }
-  .cluster-name { font-size: 11px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
-  .cluster-bar-wrap { background: #E2E8F0; border-radius: 20px; height: 6px; margin: 6px 0; overflow: hidden; }
-  .cluster-bar { height: 6px; border-radius: 20px; background: linear-gradient(90deg, var(--teal), var(--lteal)); }
-  .cluster-meta { display: flex; justify-content: space-between; font-size: 10px; color: var(--lgrey); }
-
-  /* FLOW CHART WRAPPER */
-  .chart-wrap { position: relative; height: 180px; }
-
-  /* SCROLLBAR */
-  ::-webkit-scrollbar { width: 6px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-
-  /* TAB NAV */
-  .tab-nav { display: flex; gap: 4px; margin-bottom: 16px; background: #fff; border-radius: 10px; padding: 4px; border: 1px solid var(--border); width: fit-content; }
-  .tab-btn { padding: 7px 18px; border-radius: 7px; border: none; background: transparent; font-size: 12px; font-weight: 600; color: var(--lgrey); cursor: pointer; transition: all 0.2s; }
-  .tab-btn.active { background: var(--navy); color: #fff; }
+:root{--navy:#0D2B4E;--teal:#0A7E6E;--lteal:#0FB88F;--gold:#D4A017;--red:#E53E3E;--orange:#DD6B20;--white:#FFFFFF;--off:#F0F7F5;--border:#E2E8F0;--grey:#4A5568;--lgrey:#94A3B8;--sidebar-w:220px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#F0F4F8;color:var(--grey);min-height:100vh;display:flex;}
+.sidebar{width:var(--sidebar-w);background:var(--navy);color:#fff;display:flex;flex-direction:column;min-height:100vh;flex-shrink:0;}
+.sidebar-brand{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,0.1);}
+.brand-name{font-size:20px;font-weight:800;color:#fff;}
+.brand-sub{font-size:10px;color:var(--lgrey);margin-top:2px;letter-spacing:1px;}
+.nav-section{padding:16px 12px 4px;font-size:9px;color:var(--lgrey);letter-spacing:2px;font-weight:600;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;border-radius:8px;margin:2px 8px;font-size:13px;color:rgba(255,255,255,0.7);transition:all 0.2s;}
+.nav-item:hover,.nav-item.active{background:rgba(15,184,143,0.18);color:var(--lteal);}
+.nav-icon{font-size:15px;width:18px;text-align:center;}
+.sidebar-footer{margin-top:auto;padding:16px;border-top:1px solid rgba(255,255,255,0.1);font-size:11px;color:var(--lgrey);}
+.live-dot{display:inline-block;width:8px;height:8px;background:var(--lteal);border-radius:50%;margin-right:6px;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(1.3)}}
+.main{flex:1;display:flex;flex-direction:column;overflow-x:hidden;}
+.topbar{background:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);box-shadow:0 1px 4px rgba(0,0,0,0.06);}
+.topbar-title{font-size:18px;font-weight:700;color:var(--navy);}
+.topbar-sub{font-size:12px;color:var(--lgrey);margin-top:1px;}
+.topbar-right{display:flex;align-items:center;gap:14px;}
+.time-chip{background:var(--off);border:1px solid var(--border);border-radius:20px;padding:5px 14px;font-size:12px;color:var(--teal);font-weight:600;}
+.alert-bell{position:relative;cursor:pointer;font-size:18px;}
+.alert-badge{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;font-size:9px;border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-weight:700;}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;}
+.content{padding:20px 24px;flex:1;}
+.tab-nav{display:flex;gap:4px;margin-bottom:20px;background:#fff;border-radius:10px;padding:4px;border:1px solid var(--border);width:fit-content;}
+.tab-btn{padding:7px 18px;border-radius:7px;border:none;background:transparent;font-size:12px;font-weight:600;color:var(--lgrey);cursor:pointer;transition:all 0.2s;}
+.tab-btn.active{background:var(--navy);color:#fff;}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;}
+.stat-card{background:#fff;border-radius:14px;padding:18px;border:1px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,0.05);}
+.stat-label{font-size:11px;color:var(--lgrey);font-weight:600;letter-spacing:0.5px;margin-bottom:8px;}
+.stat-value{font-size:28px;font-weight:800;color:var(--navy);line-height:1;}
+.stat-unit{font-size:13px;font-weight:500;color:var(--lgrey);margin-left:3px;}
+.stat-trend{display:flex;align-items:center;gap:4px;margin-top:8px;font-size:11px;}
+.trend-up{color:var(--lteal);}.trend-down{color:var(--red);}.trend-warn{color:var(--orange);}
+.stat-icon{float:right;font-size:28px;opacity:0.12;margin-top:-4px;}
+.stat-card.danger{border-color:#FED7D7;background:#FFF5F5;}.stat-card.danger .stat-value{color:var(--red);}
+.stat-card.warn{border-color:#FEEBC8;background:#FFFAF0;}.stat-card.warn .stat-value{color:var(--orange);}
+.stat-card.good{border-color:#C6F6D5;background:#F0FFF4;}.stat-card.good .stat-value{color:var(--teal);}
+.panel{background:#fff;border-radius:14px;border:1px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,0.05);overflow:hidden;margin-bottom:16px;}
+.panel-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.panel-title{font-size:13px;font-weight:700;color:var(--navy);}
+.panel-badge{font-size:10px;padding:3px 10px;border-radius:20px;font-weight:600;}
+.badge-live{background:#C6F6D5;color:#276749;}.badge-alert{background:#FED7D7;color:#9B2C2C;}.badge-warn{background:#FEEBC8;color:#7B341E;}
+.panel-body{padding:16px 18px;}
+.dash-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-bottom:16px;}
+.dash-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+.alert-list{display:flex;flex-direction:column;gap:8px;}
+.alert-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid;}
+.alert-item.crit{background:#FFF5F5;border-color:#FEB2B2;}.alert-item.warn-a{background:#FFFAF0;border-color:#FEEBC8;}.alert-item.info{background:#EBF8FF;border-color:#BEE3F8;}
+.adot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.alert-item.crit .adot{background:var(--red);animation:pulse 1s infinite;}.alert-item.warn-a .adot{background:var(--orange);}.alert-item.info .adot{background:#3182CE;}
+.atext{font-size:12px;color:var(--grey);line-height:1.4;}.atime{font-size:10px;color:var(--lgrey);margin-top:2px;}
+.chart-wrap{position:relative;height:180px;}
+/* ZONE MAP */
+.zone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;}
+.zc{border-radius:12px;padding:14px;border:2px solid;transition:all 0.2s;cursor:pointer;}
+.zc:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,0.1);}
+.zc.ok{background:#F0FFF4;border-color:#68D391;}.zc.warn{background:#FFFAF0;border-color:#F6AD55;}.zc.alert{background:#FFF5F5;border-color:#FC8181;}.zc.offline{background:#F7FAFC;border-color:#CBD5E0;}
+.zname{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:2px;}.zlga{font-size:10px;color:var(--lgrey);margin-bottom:8px;}
+.zmetrics{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;}
+.zmi{background:rgba(255,255,255,0.7);border-radius:6px;padding:6px 8px;}
+.zmil{font-size:9px;color:var(--lgrey);font-weight:600;letter-spacing:0.5px;}
+.zmiv{font-size:16px;font-weight:800;}
+.zc.ok .zmiv{color:var(--teal);}.zc.warn .zmiv{color:var(--orange);}.zc.alert .zmiv{color:var(--red);}.zc.offline .zmiv{color:var(--lgrey);}
+.zpill{display:inline-block;font-size:9px;font-weight:700;padding:3px 10px;border-radius:20px;}
+.zc.ok .zpill{background:#C6F6D5;color:#276749;}.zc.warn .zpill{background:#FEEBC8;color:#7B341E;}.zc.alert .zpill{background:#FED7D7;color:#9B2C2C;}.zc.offline .zpill{background:#EDF2F7;color:#718096;}
+.zhh{font-size:10px;color:var(--lgrey);margin-top:6px;}
+/* SENSORS */
+.filter-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.filter-btn{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:#fff;font-size:11px;font-weight:600;color:var(--grey);cursor:pointer;transition:all 0.2s;}
+.filter-btn.active,.filter-btn:hover{background:var(--navy);color:#fff;border-color:var(--navy);}
+.stbl{width:100%;border-collapse:collapse;font-size:12px;}
+.stbl th{text-align:left;padding:10px 14px;font-size:10px;font-weight:700;color:var(--lgrey);letter-spacing:0.5px;border-bottom:2px solid var(--border);background:#F8FAFC;}
+.stbl td{padding:10px 14px;border-bottom:1px solid var(--border);color:var(--grey);}
+.stbl tr:last-child td{border-bottom:none;}.stbl tr:hover td{background:var(--off);}
+.spill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;}
+.s-ok{background:#C6F6D5;color:#276749;}.s-warn{background:#FEEBC8;color:#7B341E;}.s-alert{background:#FED7D7;color:#9B2C2C;}.s-off{background:#EDF2F7;color:#718096;}
+.tpill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;}
+.t-flow{background:#DBEAFE;color:#1E40AF;}.t-pressure{background:#E9D8FD;color:#553C9A;}.t-quality{background:#FEF3C7;color:#92400E;}
+/* CLUSTERS */
+.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;}
+.cc{background:#fff;border-radius:14px;border:1px solid var(--border);overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.05);}
+.cc-head{padding:14px 16px 10px;border-bottom:1px solid var(--border);}
+.cc-name{font-size:13px;font-weight:700;color:var(--navy);}
+.cc-lga{font-size:10px;color:var(--lgrey);margin-top:2px;}
+.cc-body{padding:14px 16px;}
+.cc-tlbl{display:flex;justify-content:space-between;font-size:11px;margin-bottom:6px;}
+.cc-tpct{font-weight:700;}
+.cc-bwrap{background:#E2E8F0;border-radius:20px;height:8px;margin-bottom:12px;overflow:hidden;}
+.cc-bar{height:8px;border-radius:20px;}
+.bar-hi{background:linear-gradient(90deg,var(--teal),var(--lteal));}.bar-mid{background:linear-gradient(90deg,#D69E2E,var(--gold));}.bar-lo{background:linear-gradient(90deg,var(--red),#FC8181);}
+.cc-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.cc-stat{background:var(--off);border-radius:8px;padding:8px 10px;}
+.cc-sl{font-size:9px;color:var(--lgrey);font-weight:600;letter-spacing:0.5px;}
+.cc-sv{font-size:15px;font-weight:800;color:var(--navy);margin-top:2px;}
+.cc-foot{padding:10px 16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.c-on{font-size:11px;font-weight:600;color:var(--lteal);}.c-lo{font-size:11px;font-weight:600;color:var(--orange);}.c-off{font-size:11px;font-weight:600;color:var(--red);}
+.clast{font-size:10px;color:var(--lgrey);}
+/* QUALITY */
+.qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+.qcard{background:#fff;border-radius:14px;border:2px solid;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,0.05);}
+.qcard.safe{border-color:#68D391;}.qcard.marginal{border-color:#F6AD55;}.qcard.unsafe{border-color:#FC8181;}
+.qzone{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:4px;}
+.qsrc{font-size:10px;color:var(--lgrey);margin-bottom:12px;}
+.qparams{display:flex;flex-direction:column;gap:8px;}
+.qparam{display:flex;justify-content:space-between;align-items:center;}
+.qpname{font-size:11px;color:var(--grey);}
+.qpval{font-size:13px;font-weight:700;}
+.pok{color:var(--teal);}.pwarn{color:var(--orange);}.palert{color:var(--red);}
+.qbadge{display:inline-block;font-size:10px;font-weight:700;padding:4px 12px;border-radius:20px;margin-top:12px;}
+.qcard.safe .qbadge{background:#C6F6D5;color:#276749;}.qcard.marginal .qbadge{background:#FEEBC8;color:#7B341E;}.qcard.unsafe .qbadge{background:#FED7D7;color:#9B2C2C;}
+.legend{display:flex;gap:16px;margin-bottom:14px;font-size:11px;color:var(--lgrey);flex-wrap:wrap;}
+.ldot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle;}
+::-webkit-scrollbar{width:6px;} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
 </style>
 </head>
 <body>
 
-<!-- SIDEBAR -->
 <div class="sidebar">
   <div class="sidebar-brand">
-    <div><span class="brand-icon">💧</span><span class="brand-name">Tap-IN</span></div>
-    <div class="brand-sub">IoT WATER MONITORING</div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:22px">💧</span>
+      <div><div class="brand-name">Tap-IN</div><div class="brand-sub">IoT WATER MONITORING</div></div>
+    </div>
   </div>
-
   <div class="nav-section">MONITORING</div>
-  <div class="nav-item active"><span class="nav-icon">📊</span> Overview</div>
-  <div class="nav-item"><span class="nav-icon">🗺️</span> Zone Map</div>
-  <div class="nav-item"><span class="nav-icon">📡</span> Sensors</div>
-  <div class="nav-item"><span class="nav-icon">🔔</span> Alerts <span style="margin-left:auto;background:#E53E3E;color:#fff;font-size:9px;padding:1px 6px;border-radius:20px;font-weight:700">3</span></div>
-
+  <div class="nav-item active" onclick="go('overview',this)"><span class="nav-icon">📊</span> Overview</div>
+  <div class="nav-item" onclick="go('zonemap',this)"><span class="nav-icon">🗺️</span> Zone Map</div>
+  <div class="nav-item" onclick="go('sensors',this)"><span class="nav-icon">📡</span> Sensors</div>
+  <div class="nav-item" onclick="go('alerts',this)"><span class="nav-icon">🔔</span> Alerts <span style="margin-left:auto;background:#E53E3E;color:#fff;font-size:9px;padding:1px 6px;border-radius:20px;font-weight:700">3</span></div>
   <div class="nav-section">INFRASTRUCTURE</div>
-  <div class="nav-item"><span class="nav-icon">🏙️</span> Urban Network</div>
-  <div class="nav-item"><span class="nav-icon">☀️</span> Rural Clusters</div>
-  <div class="nav-item"><span class="nav-icon">💧</span> Quality Reports</div>
-
+  <div class="nav-item" onclick="go('urban',this)"><span class="nav-icon">🏙️</span> Urban Network</div>
+  <div class="nav-item" onclick="go('rural',this)"><span class="nav-icon">☀️</span> Rural Clusters</div>
+  <div class="nav-item" onclick="go('quality',this)"><span class="nav-icon">💧</span> Quality Reports</div>
   <div class="nav-section">GOVERNANCE</div>
-  <div class="nav-item"><span class="nav-icon">📋</span> Projects Tracker</div>
-  <div class="nav-item"><span class="nav-icon">👥</span> Public Dashboard</div>
-  <div class="nav-item"><span class="nav-icon">⚙️</span> Settings</div>
-
+  <div class="nav-item" onclick="go('projects',this)"><span class="nav-icon">📋</span> Projects Tracker</div>
+  <div class="nav-item" onclick="go('public',this)"><span class="nav-icon">👥</span> Public Dashboard</div>
   <div class="sidebar-footer">
-    <span class="live-dot"></span>Live · 235 sensors online<br>
-    <span style="font-size:10px;margin-top:4px;display:block">Last sync: <span id="lastSync">just now</span></span>
+    <span class="live-dot"></span>Live · <span id="sc">235</span> sensors online<br>
+    <span style="font-size:10px;margin-top:4px;display:block">Last sync: just now</span>
   </div>
 </div>
 
-<!-- MAIN -->
 <div class="main">
-  <!-- TOPBAR -->
   <div class="topbar">
     <div>
-      <div class="topbar-title">Enugu State Water Network — Live Overview</div>
-      <div class="topbar-sub">ENSWC + EN-RUWASSA · Monitoring 17 LGAs · <span id="activeSensors">235</span> sensors active</div>
+      <div class="topbar-title" id="ptitle">Enugu State Water Network — Live Overview</div>
+      <div class="topbar-sub">ENSWC + EN-RUWASSA · Monitoring 17 LGAs · <span id="sc2">235</span> sensors active</div>
     </div>
     <div class="topbar-right">
-      <div class="time-chip" id="liveClock">--:--:--</div>
+      <div class="time-chip" id="clk">--:--:--</div>
       <div class="alert-bell">🔔<span class="alert-badge">3</span></div>
       <div class="avatar">YO</div>
     </div>
   </div>
 
   <div class="content">
-
-    <!-- TAB NAV -->
     <div class="tab-nav">
-      <button class="tab-btn active">Overview</button>
-      <button class="tab-btn">Zone Map</button>
-      <button class="tab-btn">Sensors</button>
-      <button class="tab-btn">Rural Clusters</button>
-      <button class="tab-btn">Quality</button>
+      <button class="tab-btn active" onclick="go('overview',null,this)">Overview</button>
+      <button class="tab-btn" onclick="go('zonemap',null,this)">Zone Map</button>
+      <button class="tab-btn" onclick="go('sensors',null,this)">Sensors</button>
+      <button class="tab-btn" onclick="go('rural',null,this)">Rural Clusters</button>
+      <button class="tab-btn" onclick="go('quality',null,this)">Quality</button>
     </div>
 
-    <!-- STAT CARDS -->
-    <div class="stat-grid">
-      <div class="stat-card good">
-        <div class="stat-label">TOTAL PRODUCTION TODAY</div>
-        <span class="stat-icon">🏭</span>
-        <div class="stat-value"><span id="totalProd">87.4</span><span class="stat-unit">M L</span></div>
-        <div class="stat-trend trend-up">↑ 3.2M vs yesterday</div>
+    <!-- OVERVIEW -->
+    <div class="tab-panel active" id="tab-overview">
+      <div class="stat-grid">
+        <div class="stat-card good"><div class="stat-label">TOTAL PRODUCTION TODAY</div><span class="stat-icon">🏭</span><div class="stat-value"><span id="tp">87.4</span><span class="stat-unit">M L</span></div><div class="stat-trend trend-up">↑ 3.2M vs yesterday</div></div>
+        <div class="stat-card warn"><div class="stat-label">NETWORK WATER LOSS</div><span class="stat-icon">⚠️</span><div class="stat-value"><span id="nl">41</span><span class="stat-unit">%</span></div><div class="stat-trend trend-down">↓ from 98% pre-Tap-IN</div></div>
+        <div class="stat-card"><div class="stat-label">ACTIVE SENSORS</div><span class="stat-icon">📡</span><div class="stat-value"><span id="su">235</span><span class="stat-unit">/240</span></div><div class="stat-trend" style="color:var(--lgrey)">5 offline — 97.9% uptime</div></div>
+        <div class="stat-card danger"><div class="stat-label">ACTIVE ALERTS</div><span class="stat-icon">🚨</span><div class="stat-value">3<span class="stat-unit">critical</span></div><div class="stat-trend trend-down">2 zones need attention</div></div>
       </div>
-      <div class="stat-card warn">
-        <div class="stat-label">NETWORK WATER LOSS</div>
-        <span class="stat-icon">⚠️</span>
-        <div class="stat-value"><span id="networkLoss">41</span><span class="stat-unit">%</span></div>
-        <div class="stat-trend trend-down">↓ from 98% pre-Tap-IN</div>
+      <div class="dash-grid">
+        <div class="panel"><div class="panel-header"><span class="panel-title">Hourly Flow Rate — All Zones (L/min)</span><span class="panel-badge badge-live">● LIVE</span></div><div class="panel-body"><div class="chart-wrap"><canvas id="flowChart"></canvas></div></div></div>
+        <div class="panel"><div class="panel-header"><span class="panel-title">Active Alerts</span><span class="panel-badge badge-alert">3 Critical</span></div>
+          <div class="panel-body"><div class="alert-list">
+            <div class="alert-item crit"><div class="adot"></div><div><div class="atext"><strong>Pressure drop</strong> — Uwani Zone 3, Pipe Sector B. Possible leak or illegal tap.</div><div class="atime">🕐 2 min ago · Field team dispatched</div></div></div>
+            <div class="alert-item crit"><div class="adot"></div><div><div class="atext"><strong>Quality alert</strong> — Trans-Ekulu North. Turbidity: 8.4 NTU (threshold: 4 NTU).</div><div class="atime">🕐 17 min ago · Under investigation</div></div></div>
+            <div class="alert-item warn-a"><div class="adot"></div><div><div class="atext"><strong>Pump pressure low</strong> — 9th Mile Borehole #7. Output 68% of rated capacity.</div><div class="atime">🕐 1 hr ago · Maintenance notified</div></div></div>
+            <div class="alert-item info"><div class="adot"></div><div><div class="atext"><strong>Cluster refill complete</strong> — Igboetiti Solar Cluster B. Tank at 94%.</div><div class="atime">🕐 2 hrs ago · Auto-resolved</div></div></div>
+          </div></div>
+        </div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">ACTIVE SENSORS</div>
-        <span class="stat-icon">📡</span>
-        <div class="stat-value"><span id="sensorsUp">235</span><span class="stat-unit">/240</span></div>
-        <div class="stat-trend" style="color:var(--lgrey)">5 offline — 97.9% uptime</div>
-      </div>
-      <div class="stat-card danger">
-        <div class="stat-label">ACTIVE ALERTS</div>
-        <span class="stat-icon">🚨</span>
-        <div class="stat-value"><span id="alertCount">3</span><span class="stat-unit">critical</span></div>
-        <div class="stat-trend trend-down">2 zones need attention</div>
-      </div>
+      <div class="panel"><div class="panel-header"><span class="panel-title">Network Pressure — 24hr History (Bar)</span><span class="panel-badge badge-live">● LIVE</span></div><div class="panel-body"><div style="height:160px"><canvas id="pressureChart"></canvas></div></div></div>
     </div>
 
-    <!-- FLOW CHART + ALERTS -->
-    <div class="dashboard-grid" style="margin-bottom:16px">
+    <!-- ZONE MAP -->
+    <div class="tab-panel" id="tab-zonemap">
       <div class="panel">
-        <div class="panel-header">
-          <span class="panel-title">Hourly Flow Rate — All Zones (Litres/min)</span>
-          <span class="panel-badge badge-live">● LIVE</span>
-        </div>
+        <div class="panel-header"><span class="panel-title">Enugu Urban + Nsukka — All Zones Live Status</span><span class="panel-badge badge-live">● Real-Time</span></div>
         <div class="panel-body">
-          <div class="chart-wrap"><canvas id="flowChart"></canvas></div>
+          <div class="legend">
+            <span><span class="ldot" style="background:#68D391"></span>Normal (≥2.0 bar)</span>
+            <span><span class="ldot" style="background:#F6AD55"></span>Warning (1.0–1.9 bar)</span>
+            <span><span class="ldot" style="background:#FC8181"></span>Alert (&lt;1.0 bar or quality issue)</span>
+            <span><span class="ldot" style="background:#CBD5E0"></span>Offline</span>
+          </div>
+          <div class="zone-grid" id="zoneGrid"></div>
         </div>
       </div>
+      <div class="dash-grid3">
+        <div class="stat-card good"><div class="stat-label">ZONES NORMAL</div><div class="stat-value">6<span class="stat-unit">/9</span></div><div class="stat-trend trend-up">↑ 2 zones restored today</div></div>
+        <div class="stat-card warn"><div class="stat-label">ZONES WARNING</div><div class="stat-value">2<span class="stat-unit">/9</span></div><div class="stat-trend trend-warn">⚠ Maintenance scheduled</div></div>
+        <div class="stat-card danger"><div class="stat-label">ZONES CRITICAL/OFFLINE</div><div class="stat-value">1<span class="stat-unit">/9</span></div><div class="stat-trend trend-down">Sensor outage — 9th Mile</div></div>
+      </div>
+    </div>
 
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-title">Active Alerts</span>
-          <span class="panel-badge badge-alert">3 Critical</span>
+    <!-- SENSORS -->
+    <div class="tab-panel" id="tab-sensors">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div><div style="font-size:16px;font-weight:700;color:var(--navy)">Sensor Network — All Readings</div><div style="font-size:12px;color:var(--lgrey);margin-top:2px">240 sensors deployed · 235 online · Last sync: just now</div></div>
+        <div class="filter-bar" style="margin:0" id="fbar">
+          <button class="filter-btn active" onclick="filterS('all',this)">All (20)</button>
+          <button class="filter-btn" onclick="filterS('flow',this)">Flow (8)</button>
+          <button class="filter-btn" onclick="filterS('pressure',this)">Pressure (7)</button>
+          <button class="filter-btn" onclick="filterS('quality',this)">Quality (5)</button>
+          <button class="filter-btn" onclick="filterS('alert',this)">⚠ Alerts (3)</button>
         </div>
+      </div>
+      <div class="panel"><div class="panel-header"><span class="panel-title">Live Sensor Readings</span><span class="panel-badge badge-live">● LIVE</span></div>
+        <div style="overflow-x:auto"><table class="stbl"><thead><tr><th>ID</th><th>LOCATION</th><th>ZONE</th><th>TYPE</th><th>READING</th><th>THRESHOLD</th><th>STATUS</th><th>UPDATED</th></tr></thead><tbody id="stbody"></tbody></table></div>
+      </div>
+      <div class="dash-grid3">
+        <div class="stat-card good"><div class="stat-label">SENSORS NORMAL</div><div class="stat-value">217<span class="stat-unit">/240</span></div><div class="stat-trend trend-up">90.4% healthy</div></div>
+        <div class="stat-card warn"><div class="stat-label">SENSORS WARNING</div><div class="stat-value">13<span class="stat-unit">/240</span></div><div class="stat-trend trend-warn">Scheduled review</div></div>
+        <div class="stat-card danger"><div class="stat-label">SENSORS OFFLINE/ALERT</div><div class="stat-value">10<span class="stat-unit">/240</span></div><div class="stat-trend trend-down">Field teams dispatched</div></div>
+      </div>
+    </div>
+
+    <!-- ALERTS FULL -->
+    <div class="tab-panel" id="tab-alerts">
+      <div class="panel"><div class="panel-header"><span class="panel-title">All Alerts — Live Feed</span><span class="panel-badge badge-alert">3 Critical</span></div>
+        <div class="panel-body"><div class="alert-list">
+          <div class="alert-item crit"><div class="adot"></div><div><div class="atext"><strong>[CRITICAL] Pressure drop</strong> — Uwani Zone 3, Pipe Sector B. Flow 620 L/min (threshold: 1,000). Possible burst or illegal tap.</div><div class="atime">🕐 2 min ago · Field team dispatched · GPS: 6.4583°N, 7.5464°E</div></div></div>
+          <div class="alert-item crit"><div class="adot"></div><div><div class="atext"><strong>[CRITICAL] Quality exceedance</strong> — Trans-Ekulu North. Turbidity: 8.4 NTU (WHO limit: 4 NTU). Possible contamination upstream.</div><div class="atime">🕐 17 min ago · Water quality team investigating</div></div></div>
+          <div class="alert-item crit"><div class="adot"></div><div><div class="atext"><strong>[CRITICAL] Pump degradation</strong> — 9th Mile Borehole #7. Output 68% rated capacity. Seal wear suspected.</div><div class="atime">🕐 1 hr ago · Maintenance team notified</div></div></div>
+          <div class="alert-item warn-a"><div class="adot"></div><div><div class="atext"><strong>[WARNING] Sensor offline</strong> — 9th Mile Outskirts Zone. PR-044 not responding. Last known: 2.1 bar.</div><div class="atime">🕐 3 hrs ago · Field check scheduled</div></div></div>
+          <div class="alert-item warn-a"><div class="adot"></div><div><div class="atext"><strong>[WARNING] Low tank level</strong> — Awgu LGA Cluster C. Tank at 18%. Solar pump output reduced.</div><div class="atime">🕐 4 hrs ago · Cluster operator notified via SMS</div></div></div>
+          <div class="alert-item info"><div class="adot"></div><div><div class="atext"><strong>[INFO] Cluster refill complete</strong> — Igboetiti Solar Cluster B. Tank 94%. Daily target met. Revenue: ₦38,400.</div><div class="atime">🕐 2 hrs ago · Auto-resolved</div></div></div>
+          <div class="alert-item info"><div class="adot"></div><div><div class="atext"><strong>[INFO] Oji River flow nominal</strong> — Trunk main output stabilised at 4,820 L/min after upstream maintenance.</div><div class="atime">🕐 6 hrs ago · Auto-resolved</div></div></div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- URBAN NETWORK -->
+    <div class="tab-panel" id="tab-urban">
+      <div class="panel"><div class="panel-header"><span class="panel-title">Urban Network — Pipe Rehabilitation Progress</span><span class="panel-badge" style="background:#DBEAFE;color:#1E40AF">Phase 1 Active</span></div>
         <div class="panel-body">
-          <div class="alert-list">
-            <div class="alert-item crit">
-              <div class="alert-dot"></div>
-              <div>
-                <div class="alert-text"><strong>Pressure drop detected</strong> — Uwani Zone 3, Pipe Sector B. Flow below threshold. Possible leak or illegal tap.</div>
-                <div class="alert-time">🕐 2 minutes ago · Field team dispatched</div>
-              </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+            <div>
+              <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:14px">Priority Corridors — Rehabilitation Status</div>
+              <div id="corridors"></div>
             </div>
-            <div class="alert-item crit">
-              <div class="alert-dot"></div>
-              <div>
-                <div class="alert-text"><strong>Quality alert</strong> — Trans-Ekulu North. Turbidity spike: 8.4 NTU (threshold: 4 NTU). Possible contamination upstream.</div>
-                <div class="alert-time">🕐 17 minutes ago · Under investigation</div>
-              </div>
-            </div>
-            <div class="alert-item warn">
-              <div class="alert-dot"></div>
-              <div>
-                <div class="alert-text"><strong>Pump pressure low</strong> — 9th Mile Borehole #7. Output 68% of rated capacity. Schedule maintenance.</div>
-                <div class="alert-time">🕐 1 hour ago · Maintenance team notified</div>
-              </div>
-            </div>
-            <div class="alert-item info">
-              <div class="alert-dot"></div>
-              <div>
-                <div class="alert-text"><strong>Cluster refill complete</strong> — Igboetiti Solar Cluster B. Tank at 94%. Daily target met.</div>
-                <div class="alert-time">🕐 2 hours ago · Auto-resolved</div>
-              </div>
+            <div>
+              <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:14px">Household Connections — Phase 1 Target: 50,000</div>
+              <div style="height:220px"><canvas id="connChart"></canvas></div>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- ZONE STATUS GRID -->
-    <div class="panel" style="margin-bottom:16px">
-      <div class="panel-header">
-        <span class="panel-title">Enugu Urban — Zone Status</span>
-        <span class="panel-badge badge-live">Real-time Pressure (Bar)</span>
-      </div>
-      <div class="panel-body">
-        <div class="zone-grid">
-          <div class="zone-card ok">
-            <div class="zone-name">GRA / Independence Layout</div>
-            <div class="zone-metric">3.2 <span style="font-size:12px;font-weight:500">bar</span></div>
-            <div class="zone-sub">Flow: 1,840 L/min · Quality: Good</div>
-            <span class="zone-status">● NORMAL</span>
-          </div>
-          <div class="zone-card warn">
-            <div class="zone-name">Uwani / Obiagu</div>
-            <div class="zone-metric">1.4 <span style="font-size:12px;font-weight:500">bar</span></div>
-            <div class="zone-sub">Flow: 620 L/min · Pressure low</div>
-            <span class="zone-status">⚠ WARNING</span>
-          </div>
-          <div class="zone-card alert">
-            <div class="zone-name">Trans-Ekulu North</div>
-            <div class="zone-metric">0.6 <span style="font-size:12px;font-weight:500">bar</span></div>
-            <div class="zone-sub">Turbidity: 8.4 NTU · Quality alert</div>
-            <span class="zone-status">🚨 ALERT</span>
-          </div>
-          <div class="zone-card ok">
-            <div class="zone-name">New Haven / Asata</div>
-            <div class="zone-metric">2.9 <span style="font-size:12px;font-weight:500">bar</span></div>
-            <div class="zone-sub">Flow: 1,620 L/min · Quality: Good</div>
-            <span class="zone-status">● NORMAL</span>
-          </div>
-          <div class="zone-card ok">
-            <div class="zone-name">Abakpa / Emene</div>
-            <div class="zone-metric">3.1 <span style="font-size:12px;font-weight:500">bar</span></div>
-            <div class="zone-sub">Flow: 1,780 L/min · Quality: Good</div>
-            <span class="zone-status">● NORMAL</span>
-          </div>
-          <div class="zone-card warn">
-            <div class="zone-name">Iji Nike / Coal Camp</div>
-            <div class="zone-metric">1.8 <span style="font-size:12px;font-weight:500">bar</span></div>
-            <div class="zone-sub">Flow: 890 L/min · Reduced pressure</div>
-            <span class="zone-status">⚠ WARNING</span>
-          </div>
-          <div class="zone-card ok">
-            <div class="zone-name">Ogui / Agbani Road</div>
-            <div class="zone-metric">2.7 <span style="font-size:12px;font-weight:500">bar</span></div>
-            <div class="zone-sub">Flow: 1,490 L/min · Quality: Good</div>
-            <span class="zone-status">● NORMAL</span>
-          </div>
-          <div class="zone-card offline">
-            <div class="zone-name">9th Mile Outskirts</div>
-            <div class="zone-metric">— <span style="font-size:12px;font-weight:500">bar</span></div>
-            <div class="zone-sub">Sensor offline · Last known: 2.1 bar</div>
-            <span class="zone-status">○ OFFLINE</span>
-          </div>
-          <div class="zone-card ok">
-            <div class="zone-name">Nsukka Urban</div>
-            <div class="zone-metric">2.5 <span style="font-size:12px;font-weight:500">bar</span></div>
-            <div class="zone-sub">Flow: 1,200 L/min · Quality: Good</div>
-            <span class="zone-status">● NORMAL</span>
-          </div>
+    <!-- RURAL CLUSTERS -->
+    <div class="tab-panel" id="tab-rural">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div><div style="font-size:16px;font-weight:700;color:var(--navy)">Solar Borehole Cluster Network</div><div style="font-size:12px;color:var(--lgrey);margin-top:2px">17 LGAs · 51 clusters deployed · All IoT-monitored</div></div>
+        <div style="display:flex;gap:10px">
+          <div class="stat-card good" style="padding:10px 16px;margin:0;min-width:120px"><div class="stat-label">CLUSTERS ONLINE</div><div class="stat-value" style="font-size:22px">48<span class="stat-unit">/51</span></div></div>
+          <div class="stat-card warn" style="padding:10px 16px;margin:0;min-width:120px"><div class="stat-label">LOW TANK</div><div class="stat-value" style="font-size:22px;color:var(--orange)">4</div></div>
         </div>
+      </div>
+      <div class="cgrid" id="cgrid"></div>
+      <div class="panel"><div class="panel-header"><span class="panel-title">Daily Revenue — All Clusters (Prepaid Kiosk Sales ₦)</span><span class="panel-badge badge-live">● LIVE</span></div><div class="panel-body"><div style="height:180px"><canvas id="revChart"></canvas></div></div></div>
+    </div>
+
+    <!-- QUALITY -->
+    <div class="tab-panel" id="tab-quality">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div><div style="font-size:16px;font-weight:700;color:var(--navy)">Water Quality Reports — All Zones</div><div style="font-size:12px;color:var(--lgrey);margin-top:2px">pH · Turbidity · Conductivity · E. coli · Chlorine residual</div></div>
+        <div style="background:#FFF5F5;border:1px solid #FEB2B2;border-radius:10px;padding:10px 16px;font-size:12px;color:#9B2C2C;font-weight:600">⚠ 1 Zone Unsafe · 2 Zones Marginal</div>
+      </div>
+      <div class="legend">
+        <span><span class="ldot" style="background:#68D391"></span>Safe — all parameters within WHO limits</span>
+        <span><span class="ldot" style="background:#F6AD55"></span>Marginal — approaching limit</span>
+        <span><span class="ldot" style="background:#FC8181"></span>Unsafe — exceeds WHO limit</span>
+      </div>
+      <div class="qgrid" id="qgrid"></div>
+      <div class="panel"><div class="panel-header"><span class="panel-title">Turbidity Trend — 7 Days · Problem Zones</span><span class="panel-badge badge-alert">Trans-Ekulu · Uwani</span></div><div class="panel-body"><div style="height:180px"><canvas id="turbChart"></canvas></div></div></div>
+      <div class="panel" style="background:#EBF8FF;border-color:#BEE3F8"><div class="panel-body" style="display:flex;align-items:flex-start;gap:14px"><span style="font-size:26px">ℹ️</span><div><div style="font-size:13px;font-weight:700;color:#1A365D;margin-bottom:4px">WHO Drinking Water Quality Guidelines</div><div style="font-size:12px;color:#2B6CB0;line-height:1.8"><strong>pH:</strong> 6.5–8.5 &nbsp;|&nbsp; <strong>Turbidity:</strong> &lt;4 NTU &nbsp;|&nbsp; <strong>Conductivity:</strong> &lt;2500 µS/cm &nbsp;|&nbsp; <strong>E. coli:</strong> 0 CFU/100mL &nbsp;|&nbsp; <strong>Chlorine residual:</strong> 0.2–0.5 mg/L</div></div></div></div>
+    </div>
+
+    <!-- PROJECTS -->
+    <div class="tab-panel" id="tab-projects">
+      <div class="panel"><div class="panel-header"><span class="panel-title">Projects Tracker — Budget vs. Expenditure</span><span class="panel-badge badge-live">● Live</span></div>
+        <div style="overflow-x:auto"><table class="stbl">
+          <thead><tr><th>PROJECT</th><th>ZONE / LGA</th><th>BUDGET</th><th>SPENT</th><th>% EXECUTED</th><th>STATUS</th><th>COMPLETION</th></tr></thead>
+          <tbody id="projbody"></tbody>
+        </table></div>
       </div>
     </div>
 
-    <!-- SENSORS + RURAL -->
-    <div class="dashboard-grid-3">
-      <div class="panel" style="grid-column: span 2;">
-        <div class="panel-header">
-          <span class="panel-title">Sensor Network — Recent Readings</span>
-          <span class="panel-badge badge-live">● LIVE</span>
-        </div>
-        <div class="panel-body" style="padding:0">
-          <table class="sensor-table">
-            <thead>
-              <tr>
-                <th>SENSOR ID</th>
-                <th>LOCATION</th>
-                <th>TYPE</th>
-                <th>READING</th>
-                <th>THRESHOLD</th>
-                <th>STATUS</th>
-                <th>UPDATED</th>
-              </tr>
-            </thead>
-            <tbody id="sensorTable">
-              <tr><td>FL-001</td><td>Oji River Trunk Main</td><td>Flow</td><td>4,820 L/min</td><td>&gt;3,000</td><td><span class="sensor-status s-ok">NORMAL</span></td><td>Just now</td></tr>
-              <tr><td>PR-008</td><td>Uwani Zone 3 — Sector B</td><td>Pressure</td><td>1.4 bar</td><td>&gt;2.0</td><td><span class="sensor-status s-alert">ALERT</span></td><td>2 min ago</td></tr>
-              <tr><td>QA-003</td><td>Trans-Ekulu North Res.</td><td>Quality</td><td>8.4 NTU</td><td>&lt;4.0</td><td><span class="sensor-status s-alert">ALERT</span></td><td>17 min ago</td></tr>
-              <tr><td>FL-014</td><td>9th Mile Header</td><td>Flow</td><td>3,240 L/min</td><td>&gt;2,500</td><td><span class="sensor-status s-ok">NORMAL</span></td><td>1 min ago</td></tr>
-              <tr><td>PR-022</td><td>GRA Distribution Main</td><td>Pressure</td><td>3.2 bar</td><td>&gt;2.0</td><td><span class="sensor-status s-ok">NORMAL</span></td><td>Just now</td></tr>
-              <tr><td>QA-007</td><td>New Haven Reservoir</td><td>Quality</td><td>1.8 NTU</td><td>&lt;4.0</td><td><span class="sensor-status s-ok">NORMAL</span></td><td>4 min ago</td></tr>
-              <tr><td>PR-031</td><td>9th Mile Borehole #7</td><td>Pressure</td><td>2.1 bar</td><td>&gt;3.0</td><td><span class="sensor-status s-warn">WARNING</span></td><td>1 hr ago</td></tr>
-              <tr><td>FL-019</td><td>Ajali Scheme Output</td><td>Flow</td><td>2,180 L/min</td><td>&gt;2,000</td><td><span class="sensor-status s-ok">NORMAL</span></td><td>2 min ago</td></tr>
-            </tbody>
-          </table>
-        </div>
+    <!-- PUBLIC DASHBOARD -->
+    <div class="tab-panel" id="tab-public">
+      <div style="background:var(--navy);border-radius:16px;padding:24px;margin-bottom:20px;color:#fff;text-align:center">
+        <div style="font-size:22px;font-weight:800;margin-bottom:6px">🌍 Public Water Status Dashboard</div>
+        <div style="font-size:13px;color:var(--lgrey)">Live water availability for Enugu residents · Updated every 5 minutes</div>
       </div>
-
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-title">Rural Clusters — Tank Levels</span>
-          <span class="panel-badge" style="background:#E9D8FD;color:#553C9A">☀️ SOLAR</span>
-        </div>
-        <div class="panel-body">
-          <div style="display:flex;flex-direction:column;gap:12px">
-            <div class="cluster-card">
-              <div class="cluster-name">Igboetiti LGA — Cluster A</div>
-              <div class="cluster-bar-wrap"><div class="cluster-bar" style="width:94%"></div></div>
-              <div class="cluster-meta"><span>94% full</span><span style="color:var(--lteal)">● Online</span></div>
-            </div>
-            <div class="cluster-card">
-              <div class="cluster-name">Udi LGA — Cluster B</div>
-              <div class="cluster-bar-wrap"><div class="cluster-bar" style="width:71%"></div></div>
-              <div class="cluster-meta"><span>71% full</span><span style="color:var(--lteal)">● Online</span></div>
-            </div>
-            <div class="cluster-card">
-              <div class="cluster-name">Ezeagu LGA — Cluster A</div>
-              <div class="cluster-bar-wrap"><div class="cluster-bar" style="width:55%"></div></div>
-              <div class="cluster-meta"><span>55% full</span><span style="color:var(--lteal)">● Online</span></div>
-            </div>
-            <div class="cluster-card" style="border-color:#FC8181;background:#FFF5F5">
-              <div class="cluster-name">Awgu LGA — Cluster C</div>
-              <div class="cluster-bar-wrap"><div class="cluster-bar" style="width:18%;background:linear-gradient(90deg,#E53E3E,#FC8181)"></div></div>
-              <div class="cluster-meta"><span style="color:var(--red)">18% — Refill needed</span><span style="color:var(--orange)">⚠ Low</span></div>
-            </div>
-            <div class="cluster-card">
-              <div class="cluster-name">Nkanu East — Cluster A</div>
-              <div class="cluster-bar-wrap"><div class="cluster-bar" style="width:82%"></div></div>
-              <div class="cluster-meta"><span>82% full</span><span style="color:var(--lteal)">● Online</span></div>
-            </div>
-            <div class="cluster-card">
-              <div class="cluster-name">Igbo Eze North — Cluster B</div>
-              <div class="cluster-bar-wrap"><div class="cluster-bar" style="width:63%"></div></div>
-              <div class="cluster-meta"><span>63% full</span><span style="color:var(--lteal)">● Online</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- PRESSURE CHART -->
-    <div class="panel">
-      <div class="panel-header">
-        <span class="panel-title">Network Pressure — 24hr History (Bar) · All Zones</span>
-        <span class="panel-badge badge-live">● LIVE</span>
-      </div>
-      <div class="panel-body">
-        <div style="height:160px"><canvas id="pressureChart"></canvas></div>
+      <div class="zone-grid" id="pubGrid"></div>
+      <div style="background:#F0FFF4;border:1px solid #68D391;border-radius:12px;padding:16px;font-size:12px;color:#276749;text-align:center">
+        📱 <strong>To check your zone's water status, text TAP-IN [zone name] to 08001234567 (free SMS)</strong><br>
+        <span style="color:var(--lgrey);margin-top:4px;display:block">Powered by Tap-IN · Enugu State Ministry of Water Resources · ENSWC · EN-RUWASSA</span>
       </div>
     </div>
 
@@ -445,108 +327,151 @@
 </div>
 
 <script>
-// ── LIVE CLOCK ──
-function updateClock() {
-  const now = new Date();
-  document.getElementById('liveClock').textContent = now.toLocaleTimeString('en-NG');
+// Clock
+setInterval(()=>document.getElementById('clk').textContent=new Date().toLocaleTimeString('en-NG'),1000);
+document.getElementById('clk').textContent=new Date().toLocaleTimeString('en-NG');
+
+const titles={overview:'Enugu State Water Network — Live Overview',zonemap:'Zone Map — Live Pressure & Status',sensors:'Sensor Network — All Readings',alerts:'Alert Feed — Live',urban:'Urban Network — Pipe Rehabilitation',rural:'Rural Cluster Network — Solar Boreholes',quality:'Water Quality Reports — All Zones',projects:'Projects Tracker — Budget & Expenditure',public:'Public Dashboard — Resident Water Status'};
+
+function go(id,navEl,tabEl){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  const t=document.getElementById('tab-'+id);if(t)t.classList.add('active');
+  if(navEl){document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));navEl.classList.add('active');}
+  if(tabEl){document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));tabEl.classList.add('active');}
+  if(titles[id])document.getElementById('ptitle').textContent=titles[id];
+  if(id==='rural'&&!window._rev)initRev();
+  if(id==='quality'&&!window._turb)initTurb();
+  if(id==='urban'&&!window._conn)initConn();
 }
-updateClock();
-setInterval(updateClock, 1000);
 
-// ── FLOW CHART ──
-const hours = Array.from({length:24},(_,i) => `${String(i).padStart(2,'0')}:00`);
-const flowData = [1800,1620,1480,1320,1200,1100,980,1240,2100,3200,3800,4100,4200,3950,3800,3700,3900,4050,3800,3400,3100,2800,2400,2100];
+// ZONES DATA
+const zones=[
+  {name:'GRA / Independence Layout',lga:'Enugu Urban',st:'ok',p:3.2,f:1840,hh:12400},
+  {name:'Uwani / Obiagu',lga:'Enugu Urban',st:'warn',p:1.4,f:620,hh:9800},
+  {name:'Trans-Ekulu North',lga:'Enugu Urban',st:'alert',p:0.6,f:310,hh:11200},
+  {name:'New Haven / Asata',lga:'Enugu Urban',st:'ok',p:2.9,f:1620,hh:8900},
+  {name:'Abakpa / Emene',lga:'Enugu Urban',st:'ok',p:3.1,f:1780,hh:10300},
+  {name:'Iji Nike / Coal Camp',lga:'Enugu Urban',st:'warn',p:1.8,f:890,hh:7600},
+  {name:'Ogui / Agbani Road',lga:'Enugu Urban',st:'ok',p:2.7,f:1490,hh:9100},
+  {name:'9th Mile Outskirts',lga:'Enugu Urban',st:'offline',p:null,f:null,hh:6200},
+  {name:'Nsukka Urban',lga:'Nsukka',st:'ok',p:2.5,f:1200,hh:14600},
+];
 
-const flowCtx = document.getElementById('flowChart').getContext('2d');
-const flowChart = new Chart(flowCtx, {
-  type: 'line',
-  data: {
-    labels: hours,
-    datasets: [{
-      label: 'Total Flow (L/min)',
-      data: flowData,
-      borderColor: '#0FB88F',
-      backgroundColor: 'rgba(15,184,143,0.08)',
-      borderWidth: 2,
-      pointRadius: 0,
-      pointHoverRadius: 4,
-      fill: true,
-      tension: 0.4
-    }]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    plugins: { legend: { display: false } },
-    scales: {
-      x: { grid: { color: '#F0F4F8' }, ticks: { color: '#94A3B8', font: { size: 10 }, maxTicksLimit: 12 } },
-      y: { grid: { color: '#F0F4F8' }, ticks: { color: '#94A3B8', font: { size: 10 } }, min: 500 }
-    }
-  }
-});
+function zoneCard(z,forPublic){
+  const lbl={ok:'● NORMAL',warn:'⚠ WARNING',alert:'🚨 ALERT',offline:'○ OFFLINE'}[z.st];
+  const pubMsg={ok:'Water flowing normally',warn:'Reduced pressure — water may be slow',alert:'Service disruption — teams on fix',offline:'Sensor offline — check back soon'}[z.st];
+  if(forPublic) return `<div class="zc ${z.st}"><div class="zname">${z.name}</div><div class="zlga" style="margin-bottom:10px">${z.lga}</div><span class="zpill">${{ok:'● WATER FLOWING',warn:'⚠ REDUCED',alert:'🚨 DISRUPTED',offline:'○ UNKNOWN'}[z.st]}</span><div style="font-size:11px;color:var(--grey);margin-top:8px">${pubMsg}</div></div>`;
+  return `<div class="zc ${z.st}"><div class="zname">${z.name}</div><div class="zlga">${z.lga}</div><div class="zmetrics"><div class="zmi"><div class="zmil">PRESSURE</div><div class="zmiv">${z.p??'—'}<span style="font-size:11px;font-weight:400"> bar</span></div></div><div class="zmi"><div class="zmil">FLOW</div><div class="zmiv">${z.f??'—'}<span style="font-size:11px;font-weight:400"> L/m</span></div></div></div><span class="zpill">${lbl}</span><div class="zhh">👥 ~${(z.hh).toLocaleString()} households</div></div>`;
+}
+document.getElementById('zoneGrid').innerHTML=zones.map(z=>zoneCard(z,false)).join('');
+document.getElementById('pubGrid').innerHTML=zones.map(z=>zoneCard(z,true)).join('');
 
-// ── PRESSURE CHART ──
-const pData = {
-  'GRA': [2.8,2.9,3.0,2.9,3.1,3.2,3.2,3.1,3.0,3.2,3.1,3.0,3.2,3.1,3.0,3.1,3.2,3.1,3.2,3.1,3.0,3.0,3.1,3.2],
-  'Trans-Ekulu': [2.4,2.3,2.2,2.1,2.0,1.8,1.5,1.2,1.0,0.8,0.7,0.6,0.6,0.6,0.7,0.7,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6],
-  'Uwani': [2.6,2.5,2.4,2.2,2.1,2.0,1.9,1.7,1.6,1.5,1.5,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4],
-  'New Haven': [2.7,2.8,2.8,2.9,2.8,2.9,2.8,2.7,2.8,2.9,2.9,2.9,2.9,2.8,2.8,2.9,2.8,2.9,2.9,2.9,2.8,2.8,2.8,2.9],
-};
+// SENSORS
+const sensors=[
+  {id:'FL-001',loc:'Oji River Trunk Main',zone:'All Zones',type:'flow',r:'4,820 L/min',th:'>3,000',st:'ok',t:'Just now'},
+  {id:'FL-002',loc:'9th Mile Header',zone:'9th Mile',type:'flow',r:'3,240 L/min',th:'>2,500',st:'ok',t:'1 min ago'},
+  {id:'FL-003',loc:'Ajali Scheme Output',zone:'New Haven',type:'flow',r:'2,180 L/min',th:'>2,000',st:'ok',t:'2 min ago'},
+  {id:'FL-004',loc:'GRA Main Feeder',zone:'GRA',type:'flow',r:'1,840 L/min',th:'>1,000',st:'ok',t:'Just now'},
+  {id:'FL-005',loc:'Uwani Zone 3 Sector B',zone:'Uwani',type:'flow',r:'620 L/min',th:'>1,000',st:'alert',t:'2 min ago'},
+  {id:'FL-006',loc:'Trans-Ekulu Feeder',zone:'Trans-Ekulu',type:'flow',r:'310 L/min',th:'>800',st:'alert',t:'4 min ago'},
+  {id:'FL-007',loc:'Nsukka Urban Main',zone:'Nsukka',type:'flow',r:'1,200 L/min',th:'>900',st:'ok',t:'1 min ago'},
+  {id:'FL-008',loc:'Abakpa Distribution',zone:'Abakpa',type:'flow',r:'1,780 L/min',th:'>1,200',st:'ok',t:'3 min ago'},
+  {id:'PR-001',loc:'GRA Distribution Main',zone:'GRA',type:'pressure',r:'3.2 bar',th:'>2.0',st:'ok',t:'Just now'},
+  {id:'PR-002',loc:'Uwani Zone 3',zone:'Uwani',type:'pressure',r:'1.4 bar',th:'>2.0',st:'alert',t:'2 min ago'},
+  {id:'PR-003',loc:'Trans-Ekulu Reservoir',zone:'Trans-Ekulu',type:'pressure',r:'0.6 bar',th:'>2.0',st:'alert',t:'5 min ago'},
+  {id:'PR-004',loc:'New Haven Reservoir',zone:'New Haven',type:'pressure',r:'2.9 bar',th:'>2.0',st:'ok',t:'4 min ago'},
+  {id:'PR-005',loc:'9th Mile Borehole #7',zone:'9th Mile',type:'pressure',r:'2.1 bar',th:'>3.0',st:'warn',t:'1 hr ago'},
+  {id:'PR-006',loc:'Iji Nike Distribution',zone:'Iji Nike',type:'pressure',r:'1.8 bar',th:'>2.0',st:'warn',t:'6 min ago'},
+  {id:'PR-007',loc:'9th Mile Outskirts',zone:'9th Mile Outskirts',type:'pressure',r:'— (offline)',th:'>2.0',st:'off',t:'3 hrs ago'},
+  {id:'QA-001',loc:'GRA Reservoir Outlet',zone:'GRA',type:'quality',r:'pH 7.1 · 1.2 NTU',th:'pH 6.5–8.5 · <4NTU',st:'ok',t:'10 min ago'},
+  {id:'QA-002',loc:'Trans-Ekulu Reservoir',zone:'Trans-Ekulu',type:'quality',r:'pH 6.8 · 8.4 NTU',th:'pH 6.5–8.5 · <4NTU',st:'alert',t:'17 min ago'},
+  {id:'QA-003',loc:'Uwani Zone 3',zone:'Uwani',type:'quality',r:'pH 7.3 · 3.8 NTU',th:'pH 6.5–8.5 · <4NTU',st:'warn',t:'22 min ago'},
+  {id:'QA-004',loc:'New Haven Reservoir',zone:'New Haven',type:'quality',r:'pH 7.2 · 1.8 NTU',th:'pH 6.5–8.5 · <4NTU',st:'ok',t:'8 min ago'},
+  {id:'QA-005',loc:'Nsukka Urban Supply',zone:'Nsukka',type:'quality',r:'pH 7.3 · 2.1 NTU',th:'pH 6.5–8.5 · <4NTU',st:'ok',t:'11 min ago'},
+];
+function renderS(f){
+  const rows=sensors.filter(s=>f==='all'||(f==='alert'?(s.st==='alert'||s.st==='warn'):s.type===f));
+  document.getElementById('stbody').innerHTML=rows.map(s=>{
+    const sc={'ok':'s-ok','warn':'s-warn','alert':'s-alert','off':'s-off'}[s.st];
+    const sl={'ok':'NORMAL','warn':'WARNING','alert':'ALERT','off':'OFFLINE'}[s.st];
+    const tc={'flow':'t-flow','pressure':'t-pressure','quality':'t-quality'}[s.type];
+    return `<tr><td style="font-weight:700;color:var(--navy)">${s.id}</td><td>${s.loc}</td><td>${s.zone}</td><td><span class="tpill ${tc}">${s.type.toUpperCase()}</span></td><td style="font-weight:600">${s.r}</td><td style="color:var(--lgrey)">${s.th}</td><td><span class="spill ${sc}">${sl}</span></td><td style="color:var(--lgrey)">${s.t}</td></tr>`;
+  }).join('');
+}
+renderS('all');
+function filterS(f,btn){document.querySelectorAll('#fbar .filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderS(f);}
 
-const pressCtx = document.getElementById('pressureChart').getContext('2d');
-new Chart(pressCtx, {
-  type: 'line',
-  data: {
-    labels: hours,
-    datasets: [
-      { label: 'GRA', data: pData['GRA'], borderColor: '#0FB88F', borderWidth: 2, pointRadius: 0, fill: false, tension: 0.4 },
-      { label: 'Trans-Ekulu', data: pData['Trans-Ekulu'], borderColor: '#E53E3E', borderWidth: 2, pointRadius: 0, fill: false, tension: 0.4, borderDash: [4,3] },
-      { label: 'Uwani', data: pData['Uwani'], borderColor: '#DD6B20', borderWidth: 2, pointRadius: 0, fill: false, tension: 0.4, borderDash: [4,3] },
-      { label: 'New Haven', data: pData['New Haven'], borderColor: '#3182CE', borderWidth: 2, pointRadius: 0, fill: false, tension: 0.4 },
-    ]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 }, color: '#4A5568' } } },
-    scales: {
-      x: { grid: { color: '#F0F4F8' }, ticks: { color: '#94A3B8', font: { size: 10 }, maxTicksLimit: 12 } },
-      y: { grid: { color: '#F0F4F8' }, ticks: { color: '#94A3B8', font: { size: 10 } }, min: 0, max: 4,
-           title: { display: true, text: 'Pressure (Bar)', color: '#94A3B8', font: { size: 10 } } }
-    }
-  }
-});
+// CLUSTERS
+const clusters=[
+  {name:'Igboetiti — Cluster A',lga:'Igboetiti',tank:94,hh:420,vol:48000,rev:38400,st:'on'},
+  {name:'Igboetiti — Cluster B',lga:'Igboetiti',tank:81,hh:380,vol:42000,rev:33600,st:'on'},
+  {name:'Udi LGA — Cluster A',lga:'Udi',tank:71,hh:390,vol:39000,rev:31200,st:'on'},
+  {name:'Udi LGA — Cluster B',lga:'Udi',tank:65,hh:350,vol:36000,rev:28800,st:'on'},
+  {name:'Ezeagu LGA — Cluster A',lga:'Ezeagu',tank:55,hh:410,vol:34000,rev:27200,st:'on'},
+  {name:'Awgu LGA — Cluster C',lga:'Awgu',tank:18,hh:360,vol:8200,rev:6560,st:'warn'},
+  {name:'Nkanu East — Cluster A',lga:'Nkanu East',tank:82,hh:440,vol:44000,rev:35200,st:'on'},
+  {name:'Igbo Eze North — Cluster B',lga:'Igbo Eze North',tank:63,hh:370,vol:38000,rev:30400,st:'on'},
+  {name:'Oji River LGA — Cluster A',lga:'Oji River',tank:77,hh:400,vol:41000,rev:32800,st:'on'},
+];
+document.getElementById('cgrid').innerHTML=clusters.map(c=>{
+  const bc=c.tank>=60?'bar-hi':c.tank>=30?'bar-mid':'bar-lo';
+  const tcol=c.tank>=60?'var(--teal)':c.tank>=30?'var(--orange)':'var(--red)';
+  const fEl=c.st==='on'?`<span class="c-on">● Solar pump online</span>`:c.st==='warn'?`<span class="c-lo">⚠ Low tank</span>`:`<span class="c-off">✕ Offline</span>`;
+  return `<div class="cc"><div class="cc-head"><div class="cc-name">${c.name}</div><div class="cc-lga">${c.lga} LGA · Solar Borehole</div></div><div class="cc-body"><div class="cc-tlbl"><span>Tank Level</span><span class="cc-tpct" style="color:${tcol}">${c.tank}%</span></div><div class="cc-bwrap"><div class="cc-bar ${bc}" style="width:${c.tank}%"></div></div><div class="cc-stats"><div class="cc-stat"><div class="cc-sl">HOUSEHOLDS</div><div class="cc-sv">${c.hh.toLocaleString()}</div></div><div class="cc-stat"><div class="cc-sl">TODAY'S VOLUME</div><div class="cc-sv">${(c.vol/1000).toFixed(0)}k L</div></div><div class="cc-stat"><div class="cc-sl">DAILY REVENUE</div><div class="cc-sv">₦${c.rev.toLocaleString()}</div></div><div class="cc-stat"><div class="cc-sl">COST/LITRE</div><div class="cc-sv">₦0.80</div></div></div></div><div class="cc-foot">${fEl}<span class="clast">Updated 5 min ago</span></div></div>`;
+}).join('');
 
-// ── LIVE SIMULATION ──
-let tick = 0;
-setInterval(() => {
+// QUALITY
+const qzones=[
+  {zone:'GRA / Independence Layout',src:'Oji River (treated)',st:'safe',ph:{v:'7.1',ok:true},turb:{v:'1.2 NTU',ok:true},cond:{v:'380 µS/cm',ok:true},ecoli:{v:'0 CFU/100mL',ok:true},cl:{v:'0.3 mg/L',ok:true}},
+  {zone:'Trans-Ekulu North',src:'Oji River (distribution)',st:'unsafe',ph:{v:'6.8',ok:true},turb:{v:'8.4 NTU',ok:false},cond:{v:'510 µS/cm',ok:true},ecoli:{v:'2 CFU/100mL',ok:false},cl:{v:'0.1 mg/L',ok:false}},
+  {zone:'New Haven / Asata',src:'9th Mile Borehole',st:'safe',ph:{v:'7.2',ok:true},turb:{v:'1.8 NTU',ok:true},cond:{v:'420 µS/cm',ok:true},ecoli:{v:'0 CFU/100mL',ok:true},cl:{v:'0.4 mg/L',ok:true}},
+  {zone:'Uwani / Obiagu',src:'9th Mile Borehole',st:'marginal',ph:{v:'7.3',ok:true},turb:{v:'3.8 NTU',ok:false},cond:{v:'460 µS/cm',ok:true},ecoli:{v:'0 CFU/100mL',ok:true},cl:{v:'0.2 mg/L',ok:true}},
+  {zone:'Abakpa / Emene',src:'Ajali Scheme',st:'safe',ph:{v:'7.0',ok:true},turb:{v:'2.1 NTU',ok:true},cond:{v:'390 µS/cm',ok:true},ecoli:{v:'0 CFU/100mL',ok:true},cl:{v:'0.3 mg/L',ok:true}},
+  {zone:'Nsukka Urban',src:'Nsukka Borehole Network',st:'marginal',ph:{v:'7.4',ok:true},turb:{v:'3.2 NTU',ok:false},cond:{v:'480 µS/cm',ok:true},ecoli:{v:'0 CFU/100mL',ok:true},cl:{v:'0.2 mg/L',ok:true}},
+];
+document.getElementById('qgrid').innerHTML=qzones.map(q=>{
+  const params=[['pH',q.ph],['Turbidity',q.turb],['Conductivity',q.cond],['E. coli',q.ecoli],['Chlorine',q.cl]];
+  return `<div class="qcard ${q.st}"><div class="qzone">${q.zone}</div><div class="qsrc">Source: ${q.src}</div><div class="qparams">${params.map(([n,p])=>`<div class="qparam"><span class="qpname">${n}</span><span class="qpval ${p.ok?'pok':'palert'}">${p.v}</span></div>`).join('')}</div><span class="qbadge">${q.st==='safe'?'✓ SAFE':q.st==='marginal'?'⚠ MARGINAL':'✕ UNSAFE'}</span></div>`;
+}).join('');
+
+// PROJECTS
+const projs=[
+  ['Priority Pipe Corridor 1 — Oji→GRA','GRA / Independence','₦180M','₦176M','97.8%','s-ok','Complete'],
+  ['9th Mile Borehole Cluster Phase 2','9th Mile','₦240M','₦218M','90.8%','s-ok','Complete'],
+  ['Uwani Distribution Network','Uwani / Obiagu','₦310M','₦139M','44.8%','s-warn','In Progress'],
+  ['Trans-Ekulu Pipe Extension','Trans-Ekulu','₦280M','₦0','0%','s-off','Planned Q3'],
+  ['Igboetiti Solar Clusters (3 units)','Igboetiti LGA','₦45M','₦43M','95.6%','s-ok','Complete'],
+  ['Udi LGA Solar Clusters (3 units)','Udi LGA','₦45M','₦38M','84.4%','s-ok','Complete'],
+  ['Awgu LGA Solar Cluster','Awgu LGA','₦45M','₦21M','46.7%','s-warn','In Progress'],
+  ['School Rainwater Systems (15)','Enugu Urban','₦12M','₦9.6M','80%','s-ok','Ongoing'],
+];
+document.getElementById('projbody').innerHTML=projs.map(([p,z,b,s,pct,cls,st])=>`<tr><td style="font-weight:600;color:var(--navy)">${p}</td><td>${z}</td><td>${b}</td><td>${s}</td><td><strong>${pct}</strong></td><td><span class="spill ${cls}">${cls==='s-ok'?'ON TRACK':cls==='s-warn'?'DELAYED':'PLANNED'}</span></td><td>${st}</td></tr>`).join('');
+
+// CORRIDORS
+const corridors=[['Oji River Trunk → GRA','Complete','100','#0A7E6E'],['9th Mile → Independence Layout','Complete','100','#0A7E6E'],['Ajali → New Haven Connector','In Progress','67','#D69E2E'],['Uwani Distribution Network','In Progress','45','#D69E2E'],['Trans-Ekulu Zone B Extension','Planned','0','#CBD5E0'],['Coal Camp → Ogui Road','Planned','0','#CBD5E0']];
+document.getElementById('corridors').innerHTML=corridors.map(([n,s,p,c])=>`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--navy);font-weight:600">${n}</span><span style="color:${c};font-weight:700">${s} · ${p}%</span></div><div style="background:#E2E8F0;border-radius:20px;height:8px"><div style="width:${p}%;height:8px;border-radius:20px;background:${c}"></div></div></div>`).join('');
+
+// OVERVIEW CHARTS
+const hrs=Array.from({length:24},(_,i)=>`${String(i).padStart(2,'0')}:00`);
+const fd=[1800,1620,1480,1320,1200,1100,980,1240,2100,3200,3800,4100,4200,3950,3800,3700,3900,4050,3800,3400,3100,2800,2400,2100];
+const fc=new Chart(document.getElementById('flowChart').getContext('2d'),{type:'line',data:{labels:hrs,datasets:[{label:'Flow',data:fd,borderColor:'#0FB88F',backgroundColor:'rgba(15,184,143,0.08)',borderWidth:2,pointRadius:0,fill:true,tension:0.4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#F0F4F8'},ticks:{color:'#94A3B8',font:{size:10},maxTicksLimit:12}},y:{grid:{color:'#F0F4F8'},ticks:{color:'#94A3B8',font:{size:10}},min:500}}}});
+const pd={GRA:[2.8,2.9,3.0,2.9,3.1,3.2,3.2,3.1,3.0,3.2,3.1,3.0,3.2,3.1,3.0,3.1,3.2,3.1,3.2,3.1,3.0,3.0,3.1,3.2],'Trans-Ekulu':[2.4,2.3,2.2,2.1,2.0,1.8,1.5,1.2,1.0,0.8,0.7,0.6,0.6,0.6,0.7,0.7,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6],Uwani:[2.6,2.5,2.4,2.2,2.1,2.0,1.9,1.7,1.6,1.5,1.5,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.4],'New Haven':[2.7,2.8,2.8,2.9,2.8,2.9,2.8,2.7,2.8,2.9,2.9,2.9,2.9,2.8,2.8,2.9,2.8,2.9,2.9,2.9,2.8,2.8,2.8,2.9]};
+new Chart(document.getElementById('pressureChart').getContext('2d'),{type:'line',data:{labels:hrs,datasets:[{label:'GRA',data:pd.GRA,borderColor:'#0FB88F',borderWidth:2,pointRadius:0,fill:false,tension:0.4},{label:'Trans-Ekulu',data:pd['Trans-Ekulu'],borderColor:'#E53E3E',borderWidth:2,pointRadius:0,fill:false,tension:0.4,borderDash:[4,3]},{label:'Uwani',data:pd.Uwani,borderColor:'#DD6B20',borderWidth:2,pointRadius:0,fill:false,tension:0.4,borderDash:[4,3]},{label:'New Haven',data:pd['New Haven'],borderColor:'#3182CE',borderWidth:2,pointRadius:0,fill:false,tension:0.4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{boxWidth:12,font:{size:11},color:'#4A5568'}}},scales:{x:{grid:{color:'#F0F4F8'},ticks:{color:'#94A3B8',font:{size:10},maxTicksLimit:12}},y:{grid:{color:'#F0F4F8'},ticks:{color:'#94A3B8',font:{size:10}},min:0,max:4}}}});
+
+function initRev(){window._rev=true;new Chart(document.getElementById('revChart').getContext('2d'),{type:'bar',data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:[{label:'Revenue (₦)',data:[284000,296000,271000,308000,315000,342000,298000],backgroundColor:'rgba(10,126,110,0.75)',borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#94A3B8',font:{size:11}}},y:{grid:{color:'#F0F4F8'},ticks:{color:'#94A3B8',font:{size:11},callback:v=>'₦'+v.toLocaleString()}}}}});}
+function initTurb(){window._turb=true;new Chart(document.getElementById('turbChart').getContext('2d'),{type:'line',data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:[{label:'Trans-Ekulu (NTU)',data:[3.1,3.8,5.2,6.1,7.0,7.8,8.4],borderColor:'#E53E3E',backgroundColor:'rgba(229,62,62,0.08)',borderWidth:2,pointRadius:3,fill:true,tension:0.4},{label:'Uwani (NTU)',data:[2.0,2.2,2.5,2.8,3.1,3.5,3.8],borderColor:'#DD6B20',backgroundColor:'rgba(221,107,32,0.06)',borderWidth:2,pointRadius:3,fill:true,tension:0.4},{label:'WHO Limit (4 NTU)',data:[4,4,4,4,4,4,4],borderColor:'#CBD5E0',borderWidth:1.5,pointRadius:0,borderDash:[6,4],fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{boxWidth:12,font:{size:11},color:'#4A5568'}}},scales:{x:{grid:{display:false},ticks:{color:'#94A3B8',font:{size:11}}},y:{grid:{color:'#F0F4F8'},ticks:{color:'#94A3B8',font:{size:11}},min:0,max:10}}}});}
+function initConn(){window._conn=true;new Chart(document.getElementById('connChart').getContext('2d'),{type:'doughnut',data:{labels:['Connected','Pending','Planned'],datasets:[{data:[8420,21580,20000],backgroundColor:['#0A7E6E','#D69E2E','#E2E8F0'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11},color:'#4A5568'}}}}});}
+
+// LIVE SIM
+let tick=0;
+setInterval(()=>{
   tick++;
-  // Slightly oscillate total production
-  const base = 87.4;
-  const prod = (base + Math.sin(tick * 0.3) * 1.8).toFixed(1);
-  document.getElementById('totalProd').textContent = prod;
-
-  // Oscillate loss metric around 41%
-  const loss = Math.round(41 + Math.sin(tick * 0.2) * 2);
-  document.getElementById('networkLoss').textContent = loss;
-
-  // Sensor count flickers occasionally
-  const sensors = tick % 20 === 0 ? 234 : 235;
-  document.getElementById('sensorsUp').textContent = sensors;
-  document.getElementById('activeSensors').textContent = sensors;
-
-  // Flow chart rolling update
-  const newFlow = Math.round(flowData[23] + (Math.random() - 0.5) * 300);
-  flowData.push(Math.max(800, Math.min(4500, newFlow)));
-  flowData.shift();
-  flowChart.update('none');
-}, 3000);
-
-// Tab switching
-document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.addEventListener('click', function() {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    this.classList.add('active');
-  });
-});
+  document.getElementById('tp').textContent=(87.4+Math.sin(tick*0.3)*1.8).toFixed(1);
+  document.getElementById('nl').textContent=Math.round(41+Math.sin(tick*0.2)*2);
+  const s=tick%20===0?234:235;
+  ['su','sc','sc2'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=s;});
+  fd.push(Math.max(800,Math.min(4500,fd[23]+(Math.random()-0.5)*300)));fd.shift();fc.update('none');
+},3000);
 </script>
 </body>
 </html>
